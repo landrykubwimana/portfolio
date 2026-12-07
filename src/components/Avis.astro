@@ -1,8 +1,8 @@
 ---
 /**
  * AVIS — les témoignages de l'Académie, lus en direct dans la base commune
- * aux deux sites. Le portfolio et aeeureka.com affichent donc exactement les
- * mêmes avis, dans le même ordre.
+ * aux deux sites. Seuls ceux du tutorat paraissent ici (voir getAvis), dans
+ * le même ordre que sur aeeureka.com.
  *
  * Rien à modérer ici : ce composant ne fait qu'afficher.
  */
@@ -27,6 +27,9 @@ const VISIBLES = 3;
           /* Même composition que sur aeeureka, pour que les deux cartes se lisent
              pareil : lien · niveaux · précision · période. */
           const details = [a.lien, a.niveaux, a.niveauDetail, a.periode].filter(Boolean);
+          /* Le libellé du lien de lecture, comme sur aeeureka : il dépend du
+             type de l'avis, pas de la longueur de son texte. */
+          const lireLaSuite = a.type === 'lettre' ? 'Lire la lettre complète' : 'Lire l’avis complet';
           return (
             <article class="avis-card">
               <p class="avis-quote">{`« ${a.commentaire} »`}</p>
@@ -41,7 +44,7 @@ const VISIBLES = 3;
 
               {a.texteComplet.length > 0 && (
                 <button class="avis-more" type="button" data-avis-open={a.id}>
-                  Lire la lettre complète <span class="arrow">→</span>
+                  {lireLaSuite} <span class="arrow">→</span>
                 </button>
               )}
 

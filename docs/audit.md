@@ -104,6 +104,26 @@ Choisie par Landry sur aperçus, en trois tours, après une recherche web et deu
 - **Services et avis en 2 + 1** sur les largeurs intermédiaires (iPad), comme sur le site en ligne : rien n'est cassé ; une autre disposition se montrerait sur aperçu.
 - **Idées de la veille du 7 novembre 2026** (section Contact, aperçu de partage, rôle et résultat par projet, etc.) : à reprendre une à une.
 
+### 7. Seulement les avis du tutorat — FAIT le 2026-12-06
+
+Étape 9-P de la nouvelle vitrine d'aeeureka, menée dans ce dépôt seul.
+
+**Pourquoi.** La nouvelle vitrine d'aeeureka ouvre deux formulaires d'avis de plus, pour l'aide aux devoirs et pour la formation (un onglet chacun sur sa page Avis). Leurs avis vont dans la même table que ceux du tutorat, que le portfolio lit. Sans filtre, un avis d'école ou de formation aurait paru dans la section du tutorat. Landry a décidé le 11 novembre 2026 qu'il n'y paraîtrait pas (refonte d'aeeureka, n° 35) ; à faire avant la mise en ligne de ces formulaires.
+
+**Ce qui a changé :**
+- `src/lib/avis.ts` lit une colonne de plus, `activite` (18 au lieu de 17), ouverte à la clé publique par la migration 27 d'aeeureka, en production depuis le 23 septembre 2026 ; `getAvis()` ne rend que les avis où elle vaut `tutorat`. Le filtre est dans le code, après la lecture : l'ordre de la base est gardé, et les noms des matières ne sont cherchés que pour les avis retenus. Toujours aucun filtre sur `date_approbation`.
+- **Le lien de lecture des cartes** suit le type de l'avis, comme sur aeeureka : « Lire la lettre complète » pour une lettre, « Lire l’avis complet » sinon (le point relevé le 10 août, plus bas). Les trois avis en ligne sont des lettres : rien ne change à l'écran aujourd'hui.
+- `npm run verifier-avis` montre aussi l'offre de chaque avis et compte ceux du tutorat.
+- L'exemple de nom du commentaire du champ `nom` (`src/lib/avis.ts`) est fictif, comme sur aeeureka.
+- Le README dit la règle des colonnes : une seule colonne sans droit de lecture vide toute la section, sans erreur visible.
+
+**Vérifié le 6 décembre 2026**, sans toucher à la base : sur cinq avis factices (trois du tutorat, un d'aide aux devoirs, un de formation), `getAvis()` et le vrai `Avis.astro` ne rendent que les trois du tutorat, dans l'ordre, avec le bon libellé ; la même épreuve échoue sur l'ancien code. Construction locale sans erreur. Avant le déploiement, le site en ligne montrait trois avis, trois lettres du tutorat.
+
+**Restés ouverts :**
+- **Les liens `?src=portfolio`** des boutons « Faire une demande » et « Laisser un avis » : rien à changer si la nouvelle page « Faire une demande » d'aeeureka transmet `?src=` au formulaire du tutorat (une décision de sa propre étape) ; sinon, une retouche ici après la mise en ligne de la nouvelle vitrine. D'après son plan, `/avis` s'ouvre sur l'onglet Tutorat, qui garde son formulaire et lit toujours `?src=`.
+- **Les avis de l'aide aux devoirs et de la formation** : leur consentement couvre aussi les pages qui présentent l'Académie, donc le portfolio ; les montrer ailleurs que dans la section du tutorat serait une décision de Landry.
+- **Les colonnes des nouveaux formulaires** (fonction, type d'organisation, poste) n'ont rien à faire dans `COLONNES_AVIS` : ces avis ne paraissent pas ici, et une colonne sans droit de lecture viderait la section.
+
 ---
 
 ## Relevé en chemin (session du 10 août 2026)
@@ -111,8 +131,8 @@ Choisie par Landry sur aperçus, en trois tours, après une recherche web et deu
 ### Avis
 
 - **Le cas « 1re année ».** La base ne stocke que le rang (« 4 ») et le portfolio écrit `4e année`. Pour une première année, le français veut « 1re année » — mon code écrirait « 1e année ». Vérifier ce que fait aeeureka avant qu'un avis concerné arrive. Voir `libelleNiveauDetail()` dans [`src/lib/avis.ts`](../src/lib/avis.ts).
-- **Le libellé « Lire la lettre complète ».** Il parle de lettre alors que la règle d'affichage, elle, ne dépend pas du type d'avis. Les trois avis actuels sont des lettres, donc rien ne se voit. Le jour où un avis d'un autre type aura un texte complet, les deux sites diront « lettre » à tort.
-- **Les libellés du lien de l'auteur** (`LIEN_CARTE`) sont recopiés d'aeeureka. Rien n'empêche techniquement une divergence — voir le point 1 ci-dessus.
+- ~~**Le libellé « Lire la lettre complète ».**~~ Réglé le 6 décembre 2026 (point 7) : aeeureka dit « Lire la lettre complète » pour une lettre et « Lire l’avis complet » pour un avis ; le portfolio fait de même.
+- **Les libellés du lien de l'auteur** (`LIEN_CARTE`) sont recopiés d'aeeureka. Rien n'empêche techniquement une divergence — voir le point 1 ci-dessus. Revérifiés le 6 décembre 2026 : identiques (« Parent / tuteur légal », « Élève », la précision libre ou « Autre »).
 
 ### Catalogue (ajouté le 10 août 2026)
 

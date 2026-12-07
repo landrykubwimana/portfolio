@@ -64,7 +64,9 @@ const NIVEAU_MOT: Record<string, string> = {
 /** Un avis, déjà mis en forme : les composants n'ont plus qu'à l'afficher. */
 export interface AvisAffiche {
   id: string;
-  /** « Rita Darko » ou « Rita D. », selon le choix de l'auteur. */
+  /** « avis » ou « lettre » : décide du libellé du lien de lecture, comme sur aeeureka. */
+  type: string;
+  /** « Marie Exemple » ou « Marie E. », selon le choix de l'auteur. */
   nom: string;
   /** « Parent / tuteur légal », « Élève », ou la précision libre. */
   lien: string;
@@ -89,18 +91,28 @@ export interface AvisAffiche {
    ============================================================ */
 
 /**
- * Les 17 colonnes que la clé publique a le droit de lire.
+ * Les 18 colonnes que la clé publique a le droit de lire : les 17 ouvertes
+ * par la migration 14 d'aeeureka, et `activite`, ouverte par la migration 27.
  *
  * ⚠️ JAMAIS `select('*')`. Les droits sont accordés colonne par colonne : une
  *    requête qui demande tout échoue entièrement. Il faut les nommer.
  *
- * D'autres colonnes existent (auteur_email, commentaire_original,
- * consentement_at, politique_version, source) mais sont inaccessibles, et
- * c'est voulu. Ne les ajoute pas ici.
+ * ⚠️ Pour la même raison, une colonne nommée ici sans droit de lecture fait
+ *    échouer TOUTE la requête : la section des avis se vide, sans autre signe
+ *    qu'une ligne dans les journaux. N'en ajoute une qu'après avoir vérifié
+ *    que la base l'ouvre à la clé publique. Les colonnes des formulaires
+ *    d'avis de l'aide aux devoirs et de la formation n'ont rien à faire ici :
+ *    ces avis ne paraissent pas dans le portfolio (voir ACTIVITE_AFFICHEE).
+ *
+ * D'autres colonnes existent (auteur_email, source, consentement_at,
+ * politique_version, commentaire_original, politique_code, base_juridique,
+ * signataire, created_by, updated_at) mais sont inaccessibles, et c'est
+ * voulu. Ne les ajoute pas ici.
  */
 const COLONNES_AVIS = [
   'id',
   'type',
+  'activite',
   'auteur_prenom',
   'auteur_nom',
   'auteur_lien',
@@ -121,6 +133,18 @@ const COLONNES_AVIS = [
 /** `avis_matieres` s'imbrique dans la requête sur `avis`. Pas `cours`. */
 const SELECT_AVIS = `${COLONNES_AVIS}, avis_matieres ( avis_id, matiere_id, cours_id )`;
 
+/**
+ * L'OFFRE DONT LE PORTFOLIO MONTRE LES AVIS : le tutorat, et lui seul.
+ *
+ * La base garde aussi les avis de l'aide aux devoirs et de la formation
+ * (`activite` vaut 'tutorat', 'aide-aux-devoirs' ou 'formation'). Ils ne
+ * paraissent pas ici : les avis s'affichent dans la section du tutorat, où un
+ * avis d'école ou de formation n'a pas sa place (décision de Landry du
+ * 11 novembre 2026, refonte d'aeeureka). Les montrer ailleurs dans le
+ * portfolio serait une autre décision.
+ */
+const ACTIVITE_AFFICHEE = 'tutorat';
+
 interface LienMatiere {
   avis_id: string;
   matiere_id: string | number | null;
@@ -129,6 +153,8 @@ interface LienMatiere {
 
 interface AvisRow {
   id: string;
+  type: string | null;
+  activite: string | null;
   auteur_prenom: string | null;
   auteur_nom: string | null;
   auteur_lien: string | null;
@@ -145,7 +171,7 @@ interface AvisRow {
 }
 
 /**
- * Renvoie les avis publiés, du plus récent au plus ancien.
+ * Renvoie les avis publiés du tutorat, du plus récent au plus ancien.
  *
  * ⚠️ AUCUN filtre sur `date_approbation` ici, et il ne faut pas en ajouter.
  *    C'est la règle de sécurité de la base qui décide ce qui est public. Un
@@ -180,13 +206,19 @@ export async function getAvis(): Promise<AvisAffiche[]> {
     return [];
   }
 
-  const lignes = (data ?? []) as unknown as AvisRow[];
+  // Seuls les avis du tutorat (voir ACTIVITE_AFFICHEE). Le filtre garde
+  // l'ordre de la base, et les noms des matières ne sont cherchés que pour
+  // les avis retenus.
+  const lignes = ((data ?? []) as unknown as AvisRow[]).filter(
+    (a) => a.activite === ACTIVITE_AFFICHEE
+  );
   if (lignes.length === 0) return [];
 
   const noms = await nomsDesMatieres(sb, lignes);
 
   return lignes.map((a) => ({
     id: String(a.id),
+    type: (a.type ?? '').trim(),
     nom: nomAffiche(a),
     lien: libelleLien(a),
     niveaux: libelleNiveaux(listeDeTextes(a.niveaux)),

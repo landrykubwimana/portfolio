@@ -6,7 +6,8 @@
  * Affiche ce que la clé publique voit réellement dans la base : le nombre
  * d'avis, l'ordre, et les valeurs BRUTES des champs (niveaux, lien de
  * l'auteur…). C'est ce qui permet de vérifier que le portfolio et aeeureka
- * disent exactement la même chose.
+ * disent exactement la même chose. Le portfolio n'affiche que les avis du
+ * tutorat (`activite`) ; ce script les montre tous, avec leur offre.
  *
  * Ce script refait la requête à la main plutôt que d'importer src/lib/avis.ts :
  * il doit pouvoir tourner seul, sans passer par Astro.
@@ -31,6 +32,7 @@ if (!url || !cle) {
 const COLONNES = [
   'id',
   'type',
+  'activite',
   'auteur_prenom',
   'auteur_nom',
   'auteur_lien',
@@ -63,12 +65,14 @@ if (error) {
   process.exit(1);
 }
 
-console.log(`\n${data.length} avis lisibles par la clé publique.\n`);
+const duTutorat = data.filter((a) => a.activite === 'tutorat').length;
+console.log(`\n${data.length} avis lisibles par la clé publique, dont ${duTutorat} du tutorat (les seuls que le portfolio affiche).\n`);
 
 for (const [i, a] of data.entries()) {
   const abrege = (a.commentaire ?? '').replace(/\s+/g, ' ').slice(0, 70);
   console.log(`--- ${i + 1} ------------------------------------------------`);
   console.log('  type                 :', a.type);
+  console.log('  activite             :', a.activite);
   console.log('  prénom / nom         :', a.auteur_prenom, '/', a.auteur_nom);
   console.log('  afficher_nom_complet :', a.afficher_nom_complet);
   console.log('  auteur_lien          :', a.auteur_lien, '| autre :', a.auteur_lien_autre);

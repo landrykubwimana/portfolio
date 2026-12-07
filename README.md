@@ -76,7 +76,7 @@ npm run verifier-catalogue
 
 ## Les avis de l'Académie
 
-Les avis affichés dans la section Tutorat viennent de la **base Supabase commune avec [aeeureka.com](https://aeeureka.com)**. Les deux sites montrent donc exactement les mêmes, dans le même ordre.
+Les avis affichés dans la section Tutorat viennent de la **base Supabase commune avec [aeeureka.com](https://aeeureka.com)** : ce sont ses avis du **tutorat**, dans le même ordre. Ceux de l'aide aux devoirs et de la formation, que la base garde aussi, n'y paraissent pas : la section est celle du tutorat.
 
 **Le portfolio ne fait que lire.** Il n'écrit rien et ne modère rien : la modération se passe dans l'espace admin d'aeeureka.
 
@@ -99,10 +99,11 @@ Si les variables manquent, le site s'affiche quand même — seule la section de
 npm run verifier-avis
 ```
 
-**Deux règles à ne pas casser** — elles sont expliquées en détail dans [`src/lib/avis.ts`](src/lib/avis.ts) :
+**Trois règles à ne pas casser** — elles sont expliquées en détail dans [`src/lib/avis.ts`](src/lib/avis.ts) :
 
 1. Ne jamais filtrer sur `date_approbation` dans le code. C'est la base qui décide ce qui est public ; un filtre écrit ici masquerait une règle de sécurité cassée au lieu de la révéler.
-2. Les libellés des cartes (`LIEN_CARTE`) doivent rester identiques à ceux d'aeeureka. Si tu en changes un ici, change-le aussi là-bas.
+2. Les libellés des cartes (`LIEN_CARTE`, et le lien de lecture de `Avis.astro` : « Lire la lettre complète » pour une lettre, « Lire l’avis complet » sinon) doivent rester identiques à ceux d'aeeureka. Si tu en changes un ici, change-le aussi là-bas.
+3. Ne nommer dans la requête que des colonnes ouvertes à la clé publique : une seule colonne sans droit de lecture fait échouer toute la requête, et la section des avis se vide sans autre signe qu'une ligne dans les journaux.
 
 ## Documentation
 
