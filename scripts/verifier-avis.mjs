@@ -34,7 +34,7 @@ const COLONNES = [
   'type',
   'activite',
   'auteur_prenom',
-  'auteur_nom',
+  'auteur_nom_public',
   'auteur_lien',
   'auteur_lien_autre',
   'afficher_nom_complet',
@@ -45,20 +45,39 @@ const COLONNES = [
   'commentaire',
   'texte_complet',
   'mention',
-  'created_at',
   'date_approbation',
   'date_rejet',
 ].join(', ');
+
+const SELECT = `${COLONNES}, avis_matieres ( avis_id, matiere_id, cours_id )`;
 
 const sb = createClient(url, cle, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const { data, error } = await sb
+// La même lecture que `getAvis` (src/lib/avis.ts), dans le même ordre.
+const lecture = await sb
   .from('avis')
-  .select(`${COLONNES}, avis_matieres ( avis_id, matiere_id, cours_id )`)
-  .order('created_at', { ascending: false })
-  .order('auteur_nom', { ascending: true });
+  .select(SELECT)
+  .order('date_approbation', { ascending: false })
+  .order('auteur_nom_public', { ascending: true })
+  .order('id', { ascending: true });
+
+// PROVISOIRE, comme là-bas : la base donnera bientôt le nom déjà mis en forme
+// (`auteur_nom_public`). Tant qu'elle n'a pas cette colonne (code 42703), on lit
+// comme avant. À retirer en même temps que dans src/lib/avis.ts.
+const commeAvant = lecture.error?.code === '42703';
+const selectAvant = SELECT
+  .replace('auteur_nom_public', 'auteur_nom')
+  .replace('date_approbation', 'created_at, date_approbation');
+
+const { data, error } = commeAvant
+  ? await sb
+      .from('avis')
+      .select(selectAvant)
+      .order('created_at', { ascending: false })
+      .order('auteur_nom', { ascending: true })
+  : lecture;
 
 if (error) {
   console.error('\nLecture impossible :', error.message, '\n');
@@ -66,14 +85,19 @@ if (error) {
 }
 
 const duTutorat = data.filter((a) => a.activite === 'tutorat').length;
-console.log(`\n${data.length} avis lisibles par la clé publique, dont ${duTutorat} du tutorat (les seuls que le portfolio affiche).\n`);
+console.log(`\n${data.length} avis lisibles par la clé publique, dont ${duTutorat} du tutorat (les seuls que le portfolio affiche).`);
+console.log(
+  commeAvant
+    ? "Lecture d'avant : la base n'a pas encore la colonne auteur_nom_public.\n"
+    : 'Nom déjà mis en forme par la base (auteur_nom_public).\n'
+);
 
 for (const [i, a] of data.entries()) {
   const abrege = (a.commentaire ?? '').replace(/\s+/g, ' ').slice(0, 70);
   console.log(`--- ${i + 1} ------------------------------------------------`);
   console.log('  type                 :', a.type);
   console.log('  activite             :', a.activite);
-  console.log('  prénom / nom         :', a.auteur_prenom, '/', a.auteur_nom);
+  console.log('  prénom / nom         :', a.auteur_prenom, '/', commeAvant ? a.auteur_nom : a.auteur_nom_public);
   console.log('  afficher_nom_complet :', a.afficher_nom_complet);
   console.log('  auteur_lien          :', a.auteur_lien, '| autre :', a.auteur_lien_autre);
   console.log('  niveaux (brut)       :', JSON.stringify(a.niveaux));
@@ -85,7 +109,8 @@ for (const [i, a] of data.entries()) {
     ? `${a.texte_complet.length} paragraphe(s)`
     : typeof a.texte_complet);
   console.log('  mention              :', a.mention);
-  console.log('  created_at           :', a.created_at);
+  console.log('  date_approbation     :', a.date_approbation);
+  if (commeAvant) console.log('  created_at           :', a.created_at);
 }
 
 // Noms des matières et des cours : deux requêtes séparées, parce que le lien

@@ -124,6 +124,21 @@ Choisie par Landry sur aperçus, en trois tours, après une recherche web et deu
 - **Les avis de l'aide aux devoirs et de la formation** : leur consentement couvre aussi les pages qui présentent l'Académie, donc le portfolio ; les montrer ailleurs que dans la section du tutorat serait une décision de Landry.
 - **Les colonnes des nouveaux formulaires** (fonction, type d'organisation, poste) n'ont rien à faire dans `COLONNES_AVIS` : ces avis ne paraissent pas ici, et une colonne sans droit de lecture viderait la section.
 
+### 8. Le nom déjà mis en forme par la base — préparé le 2026-12-14
+
+Étape 9-P3 de la nouvelle vitrine d'aeeureka, menée dans ce dépôt seul.
+
+**Pourquoi.** La base donnera bientôt le nom des auteurs déjà mis en forme, dans une colonne nouvelle, `auteur_nom_public`. Le portfolio est prêt d'avance : le jour où la colonne arrive, il la lit de lui-même, en moins d'une minute, sans redéployer.
+
+**Ce qui a changé :**
+- `src/lib/avis.ts` lit `auteur_nom_public` et trie les avis par date de publication, puis par ce nom, puis par identifiant, comme le fera aeeureka. Tant que la base n'a pas la colonne (code `42703`), il relit les avis comme avant, par la même requête. Toute autre erreur garde son effet : pas de section d'avis, une ligne dans les journaux.
+- `npm run verifier-avis` suit la même règle, dit quelle lecture a répondu et montre la date de publication.
+- À l'écran, rien ne change : mêmes avis, même ordre, mêmes signatures.
+
+**Vérifié le 14 décembre 2026**, sans toucher à la base : sur des avis factices, avec et sans la colonne, la page compilée est identique à l'octet près à celle d'avant. Construction locale et types sans erreur.
+
+**À faire une fois la colonne en place :** retirer la lecture d'avant, en un petit commit (`COLONNE_ABSENTE`, `lireCommeAvant` et leur usage dans `getAvis` ; le bloc « PROVISOIRE » de `scripts/verifier-avis.mjs` ; le paragraphe « Le nom des auteurs » du README).
+
 ---
 
 ## Relevé en chemin (session du 10 août 2026)

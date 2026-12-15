@@ -82,6 +82,8 @@ Les avis affichés dans la section Tutorat viennent de la **base Supabase commun
 
 **Comment la synchronisation tient.** La page d'accueil n'est pas figée au déploiement : elle est fabriquée à la demande, puis réutilisée pendant **60 secondes** (réglage `isr` dans `astro.config.mjs`). Publier un avis sur aeeureka le fait donc apparaître ici en moins d'une minute, sans redéployer.
 
+**Le nom des auteurs** (provisoire). La base donnera bientôt le nom déjà mis en forme, dans la colonne `auteur_nom_public`. Le portfolio la lit dès qu'elle y est ; d'ici là, il lit les avis comme avant. Le passage se fait seul, en moins d'une minute, sans redéployer. La lecture d'avant se retirera ensuite (voir [`docs/audit.md`](docs/audit.md), point 8).
+
 **Les deux variables à poser** (voir [`.env.example`](.env.example)) :
 
 | Variable | Où |

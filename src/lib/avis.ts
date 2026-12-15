@@ -5,8 +5,8 @@
  * modère rien : tout cela se passe dans l'espace admin d'aeeureka.com.
  *
  * La base (Supabase) est commune aux deux sites. Une règle de sécurité posée
- * dans la base (RLS) n'ouvre à la clé publique QUE les avis approuvés, et QUE
- * les colonnes listées dans COLONNES_AVIS ci-dessous.
+ * dans la base (RLS) n'ouvre à la clé publique QUE les avis approuvés, et les
+ * colonnes s'ouvrent une par une (voir COLONNES_AVIS ci-dessous).
  *
  * ⚠️ Ce fichier n'utilise que la clé « anon », publique par conception.
  *    La clé service_role ne doit JAMAIS se trouver dans ce dépôt : elle ignore
@@ -91,8 +91,10 @@ export interface AvisAffiche {
    ============================================================ */
 
 /**
- * Les 18 colonnes que la clé publique a le droit de lire : les 17 ouvertes
- * par la migration 14 d'aeeureka, et `activite`, ouverte par la migration 27.
+ * Les 17 colonnes que lit le portfolio.
+ *
+ * `auteur_nom_public` est le nom de famille déjà mis en forme par la base.
+ * Elle le donnera bientôt ; d'ici là, voir « LA LECTURE D'AVANT » plus bas.
  *
  * ⚠️ JAMAIS `select('*')`. Les droits sont accordés colonne par colonne : une
  *    requête qui demande tout échoue entièrement. Il faut les nommer.
@@ -114,7 +116,7 @@ const COLONNES_AVIS = [
   'type',
   'activite',
   'auteur_prenom',
-  'auteur_nom',
+  'auteur_nom_public',
   'auteur_lien',
   'auteur_lien_autre',
   'afficher_nom_complet',
@@ -125,7 +127,6 @@ const COLONNES_AVIS = [
   'commentaire',
   'texte_complet',
   'mention',
-  'created_at',
   'date_approbation',
   'date_rejet',
 ].join(', ');
@@ -156,7 +157,7 @@ interface AvisRow {
   type: string | null;
   activite: string | null;
   auteur_prenom: string | null;
-  auteur_nom: string | null;
+  auteur_nom_public: string | null;
   auteur_lien: string | null;
   auteur_lien_autre: string | null;
   afficher_nom_complet: boolean | null;
@@ -171,7 +172,34 @@ interface AvisRow {
 }
 
 /**
- * Renvoie les avis publiés du tutorat, du plus récent au plus ancien.
+ * LA LECTURE D'AVANT — provisoire.
+ *
+ * La base donnera bientôt le nom déjà mis en forme (`auteur_nom_public`). Tant
+ * qu'elle n'a pas cette colonne, elle répond par ce code, et on lit les avis
+ * comme avant. Le jour où elle l'a, la lecture de `getAvis` aboutit et celle-ci
+ * ne sert plus : rien à déployer ce jour-là.
+ *
+ * À retirer ensuite : ces deux déclarations, et leur usage dans `getAvis`.
+ */
+const COLONNE_ABSENTE = '42703';
+
+async function lireCommeAvant(sb: SupabaseClient) {
+  const select = SELECT_AVIS
+    .replace('auteur_nom_public', 'auteur_nom')
+    .replace('date_approbation', 'created_at, date_approbation');
+
+  const { data, error } = await sb
+    .from('avis')
+    .select(select)
+    .order('created_at', { ascending: false })
+    .order('auteur_nom', { ascending: true });
+
+  const lignes = (data ?? []) as unknown as (AvisRow & { auteur_nom: string | null })[];
+  return { data: lignes.map((a) => ({ ...a, auteur_nom_public: a.auteur_nom })), error };
+}
+
+/**
+ * Renvoie les avis publiés du tutorat, le dernier publié d'abord.
  *
  * ⚠️ AUCUN filtre sur `date_approbation` ici, et il ne faut pas en ajouter.
  *    C'est la règle de sécurité de la base qui décide ce qui est public. Un
@@ -190,16 +218,23 @@ export async function getAvis(): Promise<AvisAffiche[]> {
     return [];
   }
 
-  const { data, error } = await sb
+  const lecture = await sb
     .from('avis')
     .select(SELECT_AVIS)
-    // Le plus récent d'abord…
-    .order('created_at', { ascending: false })
+    // Le dernier publié d'abord…
+    .order('date_approbation', { ascending: false })
     // …puis le nom, pour départager. Ce second critère n'est pas décoratif :
-    // des avis insérés dans une même transaction portent le même created_at à
-    // la microseconde près, et sans lui leur ordre serait indéfini — variable
-    // d'un chargement à l'autre, et différent de celui d'aeeureka.
-    .order('auteur_nom', { ascending: true });
+    // des avis publiés ensemble portent la même date à la microseconde près,
+    // et sans lui leur ordre serait indéfini — variable d'un chargement à
+    // l'autre, et différent de celui d'aeeureka.
+    .order('auteur_nom_public', { ascending: true })
+    // …et l'identifiant, si deux auteurs portent le même nom.
+    .order('id', { ascending: true });
+
+  // Seule la colonne absente ramène à la lecture d'avant. Toute autre erreur
+  // suit le chemin habituel, juste en dessous.
+  const { data, error } =
+    lecture.error?.code === COLONNE_ABSENTE ? await lireCommeAvant(sb) : lecture;
 
   if (error) {
     console.error('[avis] lecture impossible :', error.message);
@@ -303,10 +338,12 @@ function matieresDe(a: AvisRow, noms: NomsMatieres): string[] {
  *
  * ⚠️ Ce choix lui appartient : il fait partie de son consentement.
  *    Ne jamais afficher plus que ce qu'il a indiqué.
+ *
+ * Un nom déjà mis en forme par la base en ressort tel quel.
  */
 function nomAffiche(a: AvisRow): string {
   const prenom = (a.auteur_prenom ?? '').trim();
-  const nom = (a.auteur_nom ?? '').trim();
+  const nom = (a.auteur_nom_public ?? '').trim();
   if (!nom) return prenom;
   if (a.afficher_nom_complet) return [prenom, nom].filter(Boolean).join(' ');
   const initiale = `${nom.charAt(0).toUpperCase()}.`;
