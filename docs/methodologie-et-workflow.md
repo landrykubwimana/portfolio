@@ -137,7 +137,7 @@ Elles viennent de la base et sont documentées en détail dans [`src/lib/avis.ts
 ## 5. Workflow de développement
 
 ### Prérequis
-- [Node.js](https://nodejs.org) 20.6+ et npm.
+- [Node.js](https://nodejs.org) 22.23.4 ou plus récent (exigé par Astro) et npm.
 - Un fichier `.env` à la racine, copié de `.env.example` et rempli (adresse Supabase + clé anon). Sans lui, le site tourne quand même : seule la section des avis reste vide.
 
 ### En local

@@ -6,7 +6,7 @@ Tout est statique, **sauf la page d'accueil**, qui est fabriquée à la demande 
 
 ## Prérequis
 
-- [Node.js](https://nodejs.org) 20.6+ (la commande `npm run verifier-avis` a besoin de cette version)
+- [Node.js](https://nodejs.org) 22.23.4 ou plus récent (exigé par Astro)
 - npm (fourni avec Node)
 
 ## Démarrer

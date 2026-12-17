@@ -139,6 +139,20 @@ Choisie par Landry sur aperçus, en trois tours, après une recherche web et deu
 
 **À faire une fois la colonne en place :** retirer la lecture d'avant, en un petit commit (`COLONNE_ABSENTE`, `lireCommeAvant` et leur usage dans `getAvis` ; le bloc « PROVISOIRE » de `scripts/verifier-avis.mjs` ; le paragraphe « Le nom des auteurs » du README).
 
+### 9. Paquets mis à jour — FAIT le 2026-12-17
+
+**Pourquoi.** Deux avis de sécurité critiques : l'un sur le serveur de développement de Vite ouvert au réseau, l'autre sur l'optimisation d'images AVIF étrangères dans Astro. Le site en ligne n'était exposé à aucun des deux : il ne se sert pas de ce serveur, et il refuse toute image venue d'ailleurs.
+
+**Ce qui a changé :**
+- Vite et Rolldown d'abord, seuls ; puis Astro 7.0.9 → 7.4.14, l'adaptateur Vercel 11.0.5 → 11.0.22 et ce qu'ils apportent. `package.json` n'a pas bougé : tout tient dans les plages déjà écrites.
+- Astro 7.4.14 plutôt que 7.5.2, parue deux jours plus tôt : les mêmes avis fermés, un saut plus petit, et aucun paquet de moins de sept jours.
+- **Node 22.23.4 au moins**, exigé par Astro : README et méthodologie corrigés.
+- L'adaptateur corrige au passage deux défauts. Dans de rares cas, la page d'accueil gardée en mémoire pouvait être remplacée par une redirection absurde. Et la règle qui fait garder un an les fichiers `/_astro/` au navigateur ne s'appliquait pas.
+
+**Vérifié le 17 décembre 2026**, sans toucher à la base, sur des avis factices : le HTML ne change que par le numéro de version d'Astro et le nom de la feuille de style ; la feuille de style ne gagne que des doublons `-webkit-mask-*` ; le rendu dans le moteur de Safari est identique, en clair et en sombre, de 320 à 1920 px.
+
+**Resté ouvert :** `npm audit` signale encore huit paquets (`tar`, `path-to-regexp`, `css-what` et ceux qui en dépendent), sans correctif compatible à ce jour. Les trois premiers ne servent qu'à la construction et sont absents de la fonction en ligne. À revoir à la prochaine mise à jour.
+
 ---
 
 ## Relevé en chemin (session du 10 août 2026)
